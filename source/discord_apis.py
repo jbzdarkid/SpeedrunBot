@@ -74,6 +74,21 @@ def send_message_ids(channel_id, content, embed=None):
   return make_request('POST', f'{api}/channels/{channel_id}/messages', json=json, get_headers=get_headers)
 
 
+def get_all_messages(channel_id, start_id):
+  params = {
+    'limit': 100,
+    'after': start_id,
+  }
+  while 1:
+    j = make_request('GET', f'{api}/channels/{channel_id}/messages', params=params, get_headers=get_headers)
+    if len(j) == 0:
+      break
+    messages = sorted(j, key = lambda message: message["id"])
+    for message in messages:
+      yield message
+    params['after'] = messages[-1]["id"]
+
+
 def edit_message(message, content=None, embed=None):
   return edit_message_ids(message['channel_id'], message['id'], content=content, embed=embed)
 

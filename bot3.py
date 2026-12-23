@@ -1,9 +1,12 @@
 import logging
 import logging.handlers
+import json
+import os
 import re
 import subprocess
 import sys
 import threading
+import zipfile
 from datetime import datetime, timedelta
 from pathlib import Path
 from time import sleep
@@ -180,6 +183,7 @@ def on_message_internal(message):
     '!unmoderate_game': lambda: unmoderate_game(get_channel(), ' '.join(args[1:])),
     '!restart': lambda: restart(*args[1:2]),
     '!git_update': lambda: f'```{git_update()}```',
+    '!backup': lambda: incremental_backup(),
     '!send_last_lines': lambda: send_last_lines('admin_command'),
     '!log_streams': lambda: log_streams(),
     '!verifier_stats': lambda: verifier_stats(' '.join(args[1:])),
@@ -238,6 +242,43 @@ parent_cwd = Path(__file__).parent
 def git_update():
   output = subprocess.run(['git', 'pull', '--ff-only'], capture_output=True, text=True, cwd=parent_cwd)
   return output.stdout + ('\n' if (output.stderr or output.stdout) else '') + output.stderr
+
+def incremental_backup(message_count=10000):
+  output = ''
+  for server in discord_apis.get_servers():
+    output += f'Backing up {server["name"]}...\n'
+    if not os.path.exists(server['name'] + '.zip'):
+      zipfile.ZipFile(server['name'] + '.zip', 'x').close()
+    with zipfile.ZipFile(server['name'] + '.zip', 'r', zipfile.ZIP_DEFLATED) as z_old:
+      with zipfile.ZipFile(server['name'] + '.backup.zip', 'w', zipfile.ZIP_DEFLATED) as z_new:
+        for channel in discord_apis.get_server_channels(server['id']):
+          filename = f'{channel["id"]}-{channel["name"]}.txt'
+          try:
+            with z_old.open(filename, 'r') as file:
+              data = file.read()
+          except KeyError:
+            data = b''
+
+          start_id = 0
+          if len(data) > 0:
+            last_message = data.rstrip().rsplit(b'\n', 1)[-1].decode('utf-8')
+            start_id = json.loads(last_message)['id']
+
+          with z_new.open(filename, 'w') as file:
+            file.write(data)
+
+            new_messages = 0
+            for message in discord_apis.get_all_messages(channel['id'], start_id):
+              line = json.dumps(message) + '\n'
+              file.write(line.encode('utf-8'))
+              new_messages += 1
+              if new_messages >= message_count:
+                break
+
+          output += f'  Backed up {data.count(b"\n")} old messages and {new_messages} new messages from channel {channel["name"]}\n'
+    os.replace(server['name'] + '.backup.zip', server['name'] + '.zip')
+    output += f'Finished server {server["name"]}\n'
+  return output
 
 def announce_new_runs():
   """
