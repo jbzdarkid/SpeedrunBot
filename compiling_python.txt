@@ -1,10 +1,10 @@
-sudo apt-get install build-essential # C++ build tools
+# Install deps from https://devguide.python.org/getting-started/setup-building/#install-dependencies
 wget https://www.python.org/ftp/python/3.15.3/Python-3.15.3.tar.xz
 tar -xvf Python-3.15.3.tar.xz
 cd Python-3.15.3
-./configure --enable-optimizations --with-lto --with-openssl=/usr/bin/openssl
-# This next command takes a while
-make -j -l 4
+./configure --enable-optimizations --with-lto
+# These next commands takes a while
+make -j $(nproc)
 make test
 make install
 
