@@ -1,10 +1,11 @@
-wget https://www.python.org/ftp/python/3.9.6/Python-3.9.6.tgz
-tar -xvf Python-3.9.6.tgz
-cd Python-3.9.6
+sudo apt-get install build-essential # C++ build tools
+wget https://www.python.org/ftp/python/3.15.3/Python-3.15.3.tar.xz
+tar -xvf Python-3.15.3.tar.xz
+cd Python-3.15.3
 ./configure --enable-optimizations --with-lto --with-openssl=/usr/bin/openssl
-# This takes a while
+# This next command takes a while
 make -j -l 4
 make test
 make install
 
-cd ~/Documents/Github/SpeedrunBot && venv/bin/python bot3.py
+# then go set up the screen and venv and such
