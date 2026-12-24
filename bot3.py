@@ -291,7 +291,7 @@ def incremental_backup(message_count=10000):
 
 
     os.replace(server['name'] + '.backup.zip', server['name'] + '.zip')
-    logging.info(f'Server {server["name"] backup complete, filesize: {os.stat(server["name"]).st_size / 1024} KB')
+    logging.info(f'Server {server["name"]} backup complete, filesize: {os.stat(server["name"]).st_size / 1024} KB')
   return output
 
 def announce_new_runs():
