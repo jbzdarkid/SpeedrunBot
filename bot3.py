@@ -246,12 +246,13 @@ def git_update():
 def incremental_backup(message_count=10000):
   output = ''
   for server in discord_apis.get_servers():
-    output += f'Backing up {server["name"]}...\n'
     if not os.path.exists(server['name'] + '.zip'):
       zipfile.ZipFile(server['name'] + '.zip', 'x').close()
     with zipfile.ZipFile(server['name'] + '.zip', 'r', zipfile.ZIP_DEFLATED) as z_old:
       with zipfile.ZipFile(server['name'] + '.backup.zip', 'w', zipfile.ZIP_DEFLATED) as z_new:
-        for channel in discord_apis.get_server_channels(server['id']):
+        channels = discord_apis.get_server_channels(server['id'])
+        output += f'{server["name"]}: {len(channels)} channels:\n'
+        for channel in channels:
           filename = f'{channel["id"]}-{channel["name"]}.txt'
           try:
             with z_old.open(filename, 'r') as file:
@@ -275,7 +276,7 @@ def incremental_backup(message_count=10000):
               if new_messages >= message_count:
                 break
 
-          output += f'  Backed up {data.count(b"\n")} old messages and {new_messages} new messages from channel {channel["name"]}\n'
+          output += f'- {channel["name"]}: {data.count(b"\n")} old + {new_messages} new\n'
 
         # Finally, retain all channels that don't exist anymore (in case they were deleted...)
         for filename in z_old.namelist():
@@ -287,7 +288,6 @@ def incremental_backup(message_count=10000):
 
 
     os.replace(server['name'] + '.backup.zip', server['name'] + '.zip')
-    output += f'Finished server {server["name"]}\n'
   return output
 
 def announce_new_runs():
