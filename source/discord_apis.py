@@ -141,6 +141,11 @@ def get_owner():
   return j['owner']
 
 
+def get_server_channels(server_id):
+  j = make_request('GET', f'{api}/guilds/{server_id}/channels', get_headers=get_headers)
+  return j
+
+
 def get_servers():
   j = make_request('GET', f'{api}/users/@me/guilds', get_headers=get_headers)
   return j
