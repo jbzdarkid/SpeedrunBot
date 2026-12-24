@@ -214,6 +214,8 @@ def on_message_internal(message):
   try:
     response = command()
     if response:
+      if len(response) >= 4000:
+        response = response[:3995] + '...'
       discord_apis.add_reaction(message, '🔇')
       discord_apis.send_message_ids(message['channel_id'], response)
   except exceptions.UsageError as e: # Usage errors
