@@ -183,7 +183,6 @@ def on_message_internal(message):
     '!unmoderate_game': lambda: unmoderate_game(get_channel(), ' '.join(args[1:])),
     '!restart': lambda: restart(*args[1:2]),
     '!git_update': lambda: f'```{git_update()}```',
-    '!backup': lambda: incremental_backup(),
     '!send_last_lines': lambda: send_last_lines('admin_command'),
     '!log_streams': lambda: log_streams(),
     '!verifier_stats': lambda: verifier_stats(' '.join(args[1:])),
@@ -248,14 +247,14 @@ def git_update():
   return output.stdout + ('\n' if (output.stderr or output.stdout) else '') + output.stderr
 
 def incremental_backup(message_count=10000):
-  output = ''
+  logging.info('Started incremental backup')
   for server in discord_apis.get_servers():
     if not os.path.exists(server['name'] + '.zip'):
       zipfile.ZipFile(server['name'] + '.zip', 'x').close()
     with zipfile.ZipFile(server['name'] + '.zip', 'r', zipfile.ZIP_DEFLATED) as z_old:
       with zipfile.ZipFile(server['name'] + '.backup.zip', 'w', zipfile.ZIP_DEFLATED) as z_new:
         channels = discord_apis.get_server_channels(server['id'])
-        output += f'{server["name"]}: {len(channels)} channels:\n'
+        logging.info(f'{server["name"]}: {len(channels)} channels:')
         for channel in channels:
           filename = f'{channel["id"]}-{channel["name"]}.txt'
           try:
@@ -280,7 +279,7 @@ def incremental_backup(message_count=10000):
               if new_messages >= message_count:
                 break
 
-          output += f'- {channel["name"]}: {data.count(b"\n")} old + {new_messages} new\n'
+          logging.info(f'- {channel["name"]}: {data.count(b"\n")} old + {new_messages} new')
 
         # Finally, retain all channels that don't exist anymore (in case they were deleted...)
         for filename in z_old.namelist():
@@ -292,6 +291,7 @@ def incremental_backup(message_count=10000):
 
 
     os.replace(server['name'] + '.backup.zip', server['name'] + '.zip')
+    logging.info(f'Server {server["name"] backup complete, filesize: {os.stat(server["name"]).st_size / 1024} KB')
   return output
 
 def announce_new_runs():
@@ -548,7 +548,8 @@ if __name__ == '__main__':
         sleep(sleep_time)
 
     threading.Thread(target=forever_thread, args=(announce_live_channels, 60)).start()
-    threading.Thread(target=forever_thread, args=(announce_new_runs,      600)).start()
+    threading.Thread(target=forever_thread, args=(announce_new_runs,      60 * 10)).start()
+    threading.Thread(target=forever_thread, args=(incremental_backup,     60 * 60 * 24)).start()
 
     client.callbacks['on_message'] = on_message
     client.callbacks['on_direct_message'] = on_direct_message
