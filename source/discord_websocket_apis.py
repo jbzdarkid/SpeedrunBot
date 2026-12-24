@@ -35,7 +35,7 @@ class WebSocket():
 
 
   def run(self):
-    asyncio.get_event_loop().run_until_complete(self.run_async())
+    asyncio.run(self.run_async())
 
 
   async def run_async(self):
