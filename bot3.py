@@ -251,6 +251,13 @@ def incremental_backup(message_count=10000):
       zipfile.ZipFile(server['name'] + '.zip', 'x').close()
     with zipfile.ZipFile(server['name'] + '.zip', 'r', zipfile.ZIP_DEFLATED) as z_old:
       with zipfile.ZipFile(server['name'] + '.backup.zip', 'w', zipfile.ZIP_DEFLATED) as z_new:
+        # Start with a full copy of all previous channels, in case they get deleted (...)
+        for filename in z_old.namelist():
+          with z_old.open(filename, 'r') as file:
+            data = file.read()
+          with z_new.open(filename, 'w') as file:
+            file.write(data)
+
         for channel in discord_apis.get_server_channels(server['id']):
           filename = f'{channel["id"]}-{channel["name"]}.txt'
           try:
