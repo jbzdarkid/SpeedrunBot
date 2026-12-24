@@ -83,7 +83,7 @@ def get_all_messages(channel_id, start_id):
     j = make_request('GET', f'{api}/channels/{channel_id}/messages', params=params, get_headers=get_headers)
     if len(j) == 0:
       break
-    messages = sorted(j, key = lambda message: message["id"])
+    messages = sorted(j, key = lambda message: int(message["id"]))
     for message in messages:
       yield message
     params['after'] = messages[-1]["id"]
